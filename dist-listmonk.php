@@ -3,7 +3,8 @@
  * Plugin Name: Distribution - Listmonk
  * Plugin URI: https://github.com/nonatech-uk/wp-dist-listmonk
  * Description: Listmonk newsletter integration for Distribution
- * Version: 1.0.0
+ * Version: 1.1.0
+ * Update URI: https://github.com/nonatech-uk/wp-dist-listmonk
  * Author: NonaTech Services Ltd
  * License: GPL v2 or later
  * Text Domain: dist-listmonk
@@ -14,7 +15,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('PARISH_DIST_LISTMONK_VERSION', '1.0.0');
+define('PARISH_DIST_LISTMONK_VERSION', '1.1.0');
 define('PARISH_DIST_LISTMONK_DIR', plugin_dir_path(__FILE__));
 define('PARISH_DIST_LISTMONK_URL', plugin_dir_url(__FILE__));
 

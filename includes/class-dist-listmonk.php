@@ -66,7 +66,7 @@ class Dist_Listmonk {
             'type' => 'boolean',
             'default' => false,
             'auth_callback' => function() {
-                return current_user_can('edit_posts');
+                return current_user_can('publish_posts');
             },
         ));
 
@@ -81,26 +81,22 @@ class Dist_Listmonk {
             'type' => 'array',
             'default' => array(),
             'auth_callback' => function() {
-                return current_user_can('edit_posts');
+                return current_user_can('publish_posts');
             },
         ));
 
         register_post_meta('post', '_parish_dist_listmonk_id', array(
-            'show_in_rest' => true,
+            'show_in_rest' => false,
             'single' => true,
             'type' => 'integer',
-            'auth_callback' => function() {
-                return current_user_can('edit_posts');
-            },
+            'auth_callback' => '__return_false',
         ));
 
         register_post_meta('post', '_parish_dist_listmonk_at', array(
-            'show_in_rest' => true,
+            'show_in_rest' => false,
             'single' => true,
             'type' => 'string',
-            'auth_callback' => function() {
-                return current_user_can('edit_posts');
-            },
+            'auth_callback' => '__return_false',
         ));
     }
 
@@ -344,13 +340,13 @@ class Dist_Listmonk {
 
                 $.post(ajaxurl, {
                     action: 'parish_dist_listmonk_test',
-                    _ajax_nonce: '<?php echo wp_create_nonce('parish_dist_listmonk_test'); ?>'
+                    _ajax_nonce: '<?php echo esc_js(wp_create_nonce('parish_dist_listmonk_test')); ?>'
                 }, function(response) {
                     $btn.prop('disabled', false);
                     if (response.success) {
-                        $result.html('<span style="color:green">✓ ' + response.data + '</span>');
+                        $result.empty().append($('<span style="color:green">').text('✓ ' + response.data));
                     } else {
-                        $result.html('<span style="color:red">✗ ' + response.data + '</span>');
+                        $result.empty().append($('<span style="color:red">').text('✗ ' + response.data));
                     }
                 });
             });
@@ -395,7 +391,7 @@ class Dist_Listmonk {
 
                 $.post(ajaxurl, {
                     action: 'parish_dist_listmonk_refresh_lists',
-                    _ajax_nonce: '<?php echo wp_create_nonce('parish_dist_listmonk_refresh'); ?>'
+                    _ajax_nonce: '<?php echo esc_js(wp_create_nonce('parish_dist_listmonk_refresh')); ?>'
                 }, function(response) {
                     $btn.prop('disabled', false).text('Refresh Lists');
                     if (response.success) {
@@ -506,9 +502,16 @@ class Dist_Listmonk {
         if (!$post) {
             return new WP_Error('invalid_post', __('Post not found.', 'parish-dist-listmonk'));
         }
+        if (!empty($post->post_password)) {
+            return new WP_Error('protected_post', __('Password-protected posts are not distributed.', 'parish-dist-listmonk'));
+        }
 
         $settings = $this->get_settings();
         $list_ids = !empty($options) ? $options : $settings['default_lists'];
+
+        // Only ever send to lists Listmonk actually reports (and the editor could see)
+        $known_ids = array_map('intval', wp_list_pluck($this->get_cached_lists(), 'id'));
+        $list_ids = array_values(array_intersect(array_map('intval', (array) $list_ids), $known_ids));
 
         if (empty($list_ids)) {
             return new WP_Error('no_lists', __('No lists selected for distribution.', 'parish-dist-listmonk'));
@@ -521,7 +524,7 @@ class Dist_Listmonk {
         // Add link to full post
         $content .= sprintf(
             '<p><a href="%s">%s</a></p>',
-            get_permalink($post_id),
+            esc_url(get_permalink($post_id)),
             __('Read more on our website', 'parish-dist-listmonk')
         );
 
